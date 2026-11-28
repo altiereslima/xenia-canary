@@ -324,6 +324,9 @@ class Presenter {
   // multiple at the same time, and it should acquire the latest guest output
   // image via ConsumeGuestOutput.
   virtual bool CaptureGuestOutput(RawImage& image_out) = 0;
+  // The guest output refreshes so far, waiting up to timeout_ms for one after
+  // `seen` (the libretro bridge's look for a new frame, any thread).
+  uint64_t WaitForGuestOutputRefresh(uint64_t seen, uint32_t timeout_ms);
   const GuestOutputPaintConfig& GetGuestOutputPaintConfigFromUIThread() const {
     return guest_output_paint_config_;
   }

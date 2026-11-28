@@ -52,8 +52,11 @@ template <typename T>
 bool xeXamShowDialog(const std::function<T*()>& create_dialog,
                      std::function<void(T*)> close_callback,
                      xe::threading::Fence* closed_fence = nullptr) {
-  xe::ui::WindowedAppContext& app_context =
-      kernel_state()->emulator()->display_window()->app_context();
+  auto* window = kernel_state()->emulator()->display_window();
+  if (!window) {
+    return false;
+  }
+  xe::ui::WindowedAppContext& app_context = window->app_context();
 
   return app_context.CallInUIThreadSynchronous([&]() {
     T* dialog = create_dialog();
@@ -268,8 +271,7 @@ X_RESULT xeXamDispatchDialogAsync(std::function<T*()> create_dialog,
 X_RESULT xeXamDispatchHeadlessAsync(std::function<void()> run_callback) {
   kernel_state()->BroadcastNotification(kXNotificationSystemUI, true);
 
-  auto display_window = kernel_state()->emulator()->display_window();
-  display_window->app_context().CallInUIThread([run_callback]() {
+  auto complete = [run_callback = std::move(run_callback)]() {
     run_callback();
 
     kernel_state()->xam_state()->SetUIActive(false);
@@ -281,7 +283,12 @@ X_RESULT xeXamDispatchHeadlessAsync(std::function<void()> run_callback) {
 
     std::thread thread(run);
     thread.detach();
-  });
+  };
+  if (auto* window = kernel_state()->emulator()->display_window()) {
+    window->app_context().CallInUIThread(std::move(complete));
+  } else {
+    complete();
+  }
 
   return X_ERROR_SUCCESS;
 }

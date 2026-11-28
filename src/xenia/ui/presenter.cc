@@ -354,6 +354,17 @@ void Presenter::PaintFromUIThread(bool force_paint) {
   }
 }
 
+uint64_t Presenter::WaitForGuestOutputRefresh(uint64_t seen,
+                                              uint32_t timeout_ms) {
+  std::unique_lock<std::mutex> lock(guest_output_refresh_wait_mutex_);
+  if (guest_output_refresh_count_ == seen && timeout_ms) {
+    guest_output_refresh_wait_condition_.wait_for(
+        lock, std::chrono::milliseconds(timeout_ms),
+        [&]() { return guest_output_refresh_count_ != seen; });
+  }
+  return guest_output_refresh_count_;
+}
+
 bool Presenter::RefreshGuestOutput(
     uint32_t frontbuffer_width, uint32_t frontbuffer_height,
     uint32_t display_aspect_ratio_x, uint32_t display_aspect_ratio_y,

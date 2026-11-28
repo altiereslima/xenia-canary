@@ -141,11 +141,14 @@ bool AchievementManager::DoesAchievementExist(
 
 void AchievementManager::ShowAchievementEarnedNotification(
     const Achievement* achievement) const {
+  const Emulator* emulator = kernel_state()->emulator();
+  if (!emulator->display_window() || !emulator->imgui_drawer()) {
+    return;
+  }
   const std::string description =
       fmt::format("{}G - {}", achievement->gamerscore,
                   xe::to_utf8(achievement->achievement_name));
 
-  const Emulator* emulator = kernel_state()->emulator();
   ui::WindowedAppContext& app_context =
       emulator->display_window()->app_context();
   ui::ImGuiDrawer* imgui_drawer = emulator->imgui_drawer();
